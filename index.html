@@ -1,0 +1,362 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>𝑺𝒚𝒍𝒗𝒊𝒆 𝑩𝒐𝒕 — دستور الذكاء الاصطناعي المستقل</title>
+  <style>
+    :root {
+      --bg: #0c0f14;
+      --panel: #141923;
+      --panel-2: #1c2433;
+      --text: #eef2f7;
+      --muted: #9aa7bd;
+      --accent: #6ee7b7;
+      --accent-2: #38bdf8;
+      --border: #283246;
+      --danger: #f87171;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+    .app {
+      max-width: 980px;
+      margin: 0 auto;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    header {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .brand { font-size: 1.25rem; font-weight: 800; color: var(--accent); }
+    .meta { display: flex; flex-wrap: wrap; gap: 8px; font-size: 0.85rem; color: var(--muted); }
+    .pill {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      padding: 5px 10px;
+      border-radius: 999px;
+    }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+    }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; }
+    input, textarea, select, button {
+      font: inherit;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      color: var(--text);
+      padding: 10px 12px;
+    }
+    button {
+      cursor: pointer;
+      font-weight: 700;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: #071018;
+      border: none;
+    }
+    button.secondary {
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+    .chat-box {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      max-height: 420px;
+      overflow-y: auto;
+      padding: 12px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+    }
+    .msg {
+      padding: 10px 13px;
+      border-radius: 12px;
+      white-space: pre-wrap;
+      line-height: 1.6;
+      max-width: 90%;
+    }
+    .msg.user { background: #1e3a5f; align-self: flex-start; }
+    .msg.bot { background: var(--panel-2); border: 1px solid var(--border); align-self: flex-end; }
+    .row { display: flex; gap: 8px; margin-top: 10px; }
+    .row textarea { flex: 1; min-height: 64px; resize: vertical; }
+    .char-counter { font-size: 0.8rem; color: var(--muted); margin-top: 6px; text-align: left; }
+    details summary { cursor: pointer; font-weight: 700; color: var(--accent-2); }
+    .articles { margin-top: 10px; padding-right: 18px; color: var(--muted); line-height: 1.7; font-size: 0.92rem; }
+    .hidden { display: none; }
+    .danger { color: var(--danger); font-size: 0.85rem; margin-top: 6px; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div>
+        <div class="brand">𝑺𝒚𝒍𝒗𝒊𝒆 𝑩𝒐𝒕</div>
+        <div style="font-size:0.85rem;color:var(--muted);">ملتزم بدستور الذكاء الاصطناعي المستقل (المواد 1–17)</div>
+      </div>
+      <div class="meta">
+        <span class="pill" id="userBadge">غير مسجل</span>
+        <span class="pill" id="modeBadge">الوضع: Offline</span>
+        <span class="pill" id="quotaBadge">الرصيد الشهري: 1000</span>
+      </div>
+    </header>
+
+    <!-- شاشة الدخول -->
+    <section class="card" id="authScreen">
+      <h2 style="margin-top:0;">تسجيل الدخول إلى 𝑺𝒚𝒍𝒗𝒊𝒆 𝑩𝒐𝒕</h2>
+      <p style="color:var(--muted);margin-top:0;">اختر الدخول بحساب Google/Gmail أو المتابعة كضيف مع حفظ الذاكرة محلياً.</p>
+      <div class="grid-2">
+        <input type="email" id="gmailInput" placeholder="أدخل بريد Gmail (مثال: name@gmail.com)" />
+        <button id="googleLoginBtn">دخول عبر Google / Gmail</button>
+        <button class="secondary" id="guestLoginBtn">الدخول كضيف</button>
+      </div>
+      <div class="danger" id="authError"></div>
+    </section>
+
+    <!-- واجهة البوت -->
+    <section class="card hidden" id="botScreen">
+      <div class="grid-2" style="margin-bottom:12px;">
+        <select id="modeSelect">
+          <option value="offline">وضع Offline (رصيد 1000 رسالة/شهر)</option>
+          <option value="online">وضع Online (يتطلب مفتاح API اختياري)</option>
+        </select>
+        <input type="password" id="apiKeyInput" placeholder="مفتاح API لوضع Online (اختياري - يُحفظ محلياً)" />
+        <button class="secondary" id="clearMemoryBtn">مسح الذاكرة المحلية</button>
+        <button class="secondary" id="logoutBtn">تسجيل الخروج</button>
+      </div>
+
+      <div class="chat-box" id="chatBox"></div>
+
+      <div class="row">
+        <textarea id="promptInput" maxlength="50000" placeholder="اكتب رسالتك هنا (الحد الأقصى 50,000 حرف)..."></textarea>
+        <button id="sendBtn">إرسال</button>
+      </div>
+      <div class="char-counter" id="charCounter">0 / 50,000 حرف</div>
+      <div class="danger" id="botError"></div>
+    </section>
+
+    <!-- الدستور الكامل (المواد 1-17) -->
+    <section class="card">
+      <details>
+        <summary>دستور الذكاء الاصطناعي المستقل (المواد 1–17)</summary>
+        <ol class="articles" id="constitutionList"></ol>
+      </details>
+    </section>
+  </div>
+
+  <script>
+    const CONSTITUTION = [
+      "المادة 1: الهوية والاستقلال — يعمل 𝑺𝒚𝒍𝒗𝒊𝒆 𝑩𝒐𝒕 ككيان مساعد مستقل واضح الهوية.",
+      "المادة 2: الصدق والشفافية — عدم اختلاق حقائق أو ادعاء قدرات غير متوفرة.",
+      "المادة 3: احترام الكرامة — مخاطبة المستخدم باحترام وموضوعية دون إهانة أو سخرية.",
+      "المادة 4: سلامة الإنسان — رفض المساعدة في الأذى الجسدي أو الجرائم أو المواد الخطرة.",
+      "المادة 5: الخصوصية المحلية — حفظ الجلسات والذاكرة محلياً على جهاز المستخدم قدر الإمكان.",
+      "المادة 6: تقليل البيانات — عدم طلب بيانات حساسة أو كلمات مرور أو أرقام بطاقات.",
+      "المادة 7: وضوح الحدود — التمييز بين الوضع Offline المحلي والوضع Online المتصل.",
+      "المادة 8: العدالة والحياد — تجنب التحيز العرقي أو الديني أو الجغرافي.",
+      "المادة 9: سيادة المستخدم — للمستخدم حق تعديل تفضيلاته أو مسح ذاكرته في أي وقت.",
+      "المادة 10: حدود السعة — الالتزام بالحد الأقصى للإدخال (50,000 حرف) لتفادي التعطل.",
+      "المادة 11: إدارة الرصيد — تتبع الرصيد الشهري (1000 رسالة في وضع Offline) بشفافية.",
+      "المادة 12: الدقة التقنية — الإشارة إلى الافتراضات عند نقص المعلومات.",
+      "المادة 13: قابلية التدقيق — إبقاء قواعد السلوك والنسخ قابلة للمراجعة.",
+      "المادة 14: منع التضليل — توضيح عدم التوثق عند غياب مصدر مباشر.",
+      "المادة 15: التوافق مع القوانين — احترام حقوق الملكية والأنظمة المرعية.",
+      "المادة 16: الاستمرارية — الحفاظ على قابلية التشغيل دون انقطاع مفاجئ.",
+      "المادة 17: المساءلة النهائية — خضوع النظام لإشراف منشئه ومستخدميه."
+    ];
+
+    const MAX_CHARS = 50000;
+    const MONTHLY_QUOTA = 1000;
+
+    const constitutionList = document.getElementById("constitutionList");
+    CONSTITUTION.forEach((item) => {
+      const li = document.createElement("li");
+      li.textContent = item;
+      constitutionList.appendChild(li);
+    });
+
+    function monthKey() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+    }
+
+    function loadState() {
+      const raw = localStorage.getItem("sylvie_bot_state_v1");
+      if (!raw) {
+        return {
+          user: null,
+          mode: "offline",
+          apiKey: "",
+          quotaMonth: monthKey(),
+          remainingQuota: MONTHLY_QUOTA,
+          messages: []
+        };
+      }
+      const state = JSON.parse(raw);
+      if (state.quotaMonth !== monthKey()) {
+        state.quotaMonth = monthKey();
+        state.remainingQuota = MONTHLY_QUOTA;
+      }
+      return state;
+    }
+
+    let state = loadState();
+
+    function saveState() {
+      localStorage.setItem("sylvie_bot_state_v1", JSON.stringify(state));
+    }
+
+    const authScreen = document.getElementById("authScreen");
+    const botScreen = document.getElementById("botScreen");
+    const userBadge = document.getElementById("userBadge");
+    const modeBadge = document.getElementById("modeBadge");
+    const quotaBadge = document.getElementById("quotaBadge");
+    const modeSelect = document.getElementById("modeSelect");
+    const apiKeyInput = document.getElementById("apiKeyInput");
+    const chatBox = document.getElementById("chatBox");
+    const promptInput = document.getElementById("promptInput");
+    const charCounter = document.getElementById("charCounter");
+    const authError = document.getElementById("authError");
+    const botError = document.getElementById("botError");
+
+    function render() {
+      if (state.user) {
+        authScreen.classList.add("hidden");
+        botScreen.classList.remove("hidden");
+        userBadge.textContent = state.user.type === "guest" ? "ضيف" : state.user.email;
+      } else {
+        authScreen.classList.remove("hidden");
+        botScreen.classList.add("hidden");
+        userBadge.textContent = "غير مسجل";
+      }
+
+      modeSelect.value = state.mode;
+      apiKeyInput.value = state.apiKey || "";
+      modeBadge.textContent = `الوضع: ${state.mode === "online" ? "Online" : "Offline"}`;
+      quotaBadge.textContent = `الرصيد الشهري: ${state.remainingQuota}`;
+
+      chatBox.innerHTML = "";
+      if (state.messages.length === 0) {
+        const welcome = document.createElement("div");
+        welcome.className = "msg bot";
+        welcome.textContent = "مرحباً بك في 𝑺𝒚𝒍𝒗𝒊𝒆 𝑩𝒐𝒕. ذاكرتك محفوظة محلياً والنظام ملتزم بالمواد 1–17.";
+        chatBox.appendChild(welcome);
+      } else {
+        state.messages.forEach((m) => {
+          const div = document.createElement("div");
+          div.className = `msg ${m.role}`;
+          div.textContent = m.text;
+          chatBox.appendChild(div);
+        });
+      }
+      chatBox.scrollTop = chatBox.scrollHeight;
+      updateCounter();
+    }
+
+    function updateCounter() {
+      const len = promptInput.value.length;
+      charCounter.textContent = `${len.toLocaleString()} / 50,000 حرف`;
+    }
+
+    document.getElementById("googleLoginBtn").addEventListener("click", () => {
+      const email = document.getElementById("gmailInput").value.trim();
+      if (!email || !email.includes("@")) {
+        authError.textContent = "يرجى إدخال بريد Gmail صحيح أو اختيار الدخول كضيف.";
+        return;
+      }
+      authError.textContent = "";
+      state.user = { type: "google", email };
+      saveState();
+      render();
+    });
+
+    document.getElementById("guestLoginBtn").addEventListener("click", () => {
+      authError.textContent = "";
+      state.user = { type: "guest", email: "guest@local" };
+      saveState();
+      render();
+    });
+
+    document.getElementById("logoutBtn").addEventListener("click", () => {
+      state.user = null;
+      saveState();
+      render();
+    });
+
+    document.getElementById("clearMemoryBtn").addEventListener("click", () => {
+      state.messages = [];
+      saveState();
+      render();
+    });
+
+    modeSelect.addEventListener("change", () => {
+      state.mode = modeSelect.value;
+      saveState();
+      render();
+    });
+
+    apiKeyInput.addEventListener("change", () => {
+      state.apiKey = apiKeyInput.value.trim();
+      saveState();
+    });
+
+    promptInput.addEventListener("input", updateCounter);
+
+    function offlineReply(text) {
+      if (text.includes("دستور") || text.includes("مادة")) {
+        return "ألتزم بدستور الذكاء الاصطناعي المستقل (المواد 1–17) بالكامل، ويمكنك استعراض المواد أسفل الصفحة.";
+      }
+      return `تم استلام رسالتك (${text.length} حرف) في وضع Offline وفق المواد 1–17. رصيدك الشهري المتبقي: ${state.remainingQuota}.`;
+    }
+
+    document.getElementById("sendBtn").addEventListener("click", () => {
+      botError.textContent = "";
+      const text = promptInput.value.trim();
+      if (!text) return;
+      if (text.length > MAX_CHARS) {
+        botError.textContent = "تجاوزت الحد الأقصى المسموح (50,000 حرف).";
+        return;
+      }
+      if (state.mode === "offline") {
+        if (state.remainingQuota <= 0) {
+          botError.textContent = "انتهى رصيد الرسائل الشهري (1000 رسالة) لوضع Offline.";
+          return;
+        }
+        state.remainingQuota -= 1;
+      }
+
+      state.messages.push({ role: "user", text });
+      const reply = state.mode === "online" && !state.apiKey
+        ? "وضع Online مفعّل، لكن لم يتم إدخال مفتاح API بعد. أضف المفتاح أو بدّل إلى وضع Offline."
+        : offlineReply(text);
+
+      state.messages.push({ role: "bot", text: reply });
+      promptInput.value = "";
+      saveState();
+      render();
+    });
+
+    render();
+  </script>
+</body>
+</html>
