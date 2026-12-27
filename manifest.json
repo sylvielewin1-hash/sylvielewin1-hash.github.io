@@ -1,0 +1,21 @@
+{
+  "name": "SYLVIE AI",
+  "short_name": "SYLVIE AI",
+  "description": "تطبيق SYLVIE AI مع المصادقة والذاكرة والوضعين الأونلاين والأوفلاين.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0c0f14",
+  "theme_color": "#0c0f14",
+  "dir": "rtl",
+  "lang": "ar",
+  "icons": [
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/jpeg",
+      "purpose": "any"
+    }
+  ]
+}
