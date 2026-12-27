@@ -1,153 +1,184 @@
-<script>
-const GOOGLE_CLIENT_ID = "30594827499-l77cjg9989n7c80i0iqqthui8n3t5aop.apps.googleusercontent.com";
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SYLVIE AI</title>
 
-function decodeJwt(token) {
-  const payload = token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
-  return JSON.parse(decodeURIComponent(escape(atob(payload))));
-}
+  <link rel="manifest" href="/manifest.json">
+  <meta name="theme-color" content="#0c0f14">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="SYLVIE AI">
+  <link rel="apple-touch-icon" sizes="512x512" href="/clip_1798094790704.jpg">
+  <link rel="icon" type="image/jpeg" href="/clip_1798094790704.jpg">
 
-function handleGoogleCredential(response) {
-  const user = decodeJwt(response.credential);
-  localStorage.setItem("sylvie_auth", JSON.stringify({
-    mode: "google",
-    name: user.name,
-    email: user.email
-  }));
-  updateAuthUI();
-}
-
-function logoutAuth() {
-  localStorage.removeItem("sylvie_auth");
-  if (window.google?.accounts?.id) {
-    google.accounts.id.disableAutoSelect();
-  }
-  updateAuthUI();
-}
-
-function updateAuthUI() {
-  const auth = JSON.parse(localStorage.getItem("sylvie_auth") || "null");
-  const statusEl = document.getElementById("sylvie-auth-status");
-  const logoutBtn = document.getElementById("sylvie-logout-btn");
-  if (!statusEl) return;
-
-  if (!auth) {
-    statusEl.textContent = "غير مسجل بعد";
-  } else if (auth.mode === "google") {
-    statusEl.textContent = `مسجل بحساب: ${auth.name}`;
-  } else if (auth.mode === "phone") {
-    statusEl.textContent = `مسجل بالهاتف: ${auth.phone}`;
-  } else {
-    statusEl.textContent = "وضع الضيف (Guest)";
-  }
-
-  if (logoutBtn) {
-    logoutBtn.style.display = auth ? "inline-block" : "none";
-  }
-}
-
-function openAltAuthModal() {
-  document.getElementById("sylvie-alt-modal")?.remove();
-
-  const modal = document.createElement("div");
-  modal.id = "sylvie-alt-modal";
-  modal.style.cssText = "position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,0.72);display:flex;align-items:center;justify-content:center;padding:16px;";
-  modal.innerHTML = `
-    <div style="width:100%;max-width:380px;background:#141923;border:1px solid #283246;border-radius:14px;padding:18px;color:#eef2f7;font-family:inherit;direction:rtl;">
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
-        <strong style="font-size:15px;">تسجيل الدخول بطريقة اخرى</strong>
-        <button id="sylvie-alt-close" type="button" style="background:none;border:none;color:#9aa7bd;font-size:18px;cursor:pointer;">✕</button>
+  <style>
+    :root {
+      --bg: #0c0f14;
+      --card: #151a23;
+      --text: #f3f6fb;
+      --muted: #9aa6b8;
+      --accent: #4f8cff;
+      --border: #263042;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      padding: 20px;
+    }
+    .app {
+      width: 100%;
+      max-width: 520px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .header {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .header img {
+      width: 48px;
+      height: 48px;
+      border-radius: 12px;
+      object-fit: cover;
+      border: 1px solid var(--border);
+    }
+    h1 { margin: 0; font-size: 1.25rem; }
+    .sub { color: var(--muted); font-size: 0.85rem; margin-top: 2px; }
+    .auth-box, .panel {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .row { display: flex; gap: 8px; flex-wrap: wrap; }
+    input, button {
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      padding: 10px 12px;
+      font-size: 0.95rem;
+    }
+    input {
+      flex: 1;
+      min-width: 160px;
+      background: var(--card);
+      color: var(--text);
+    }
+    button {
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      cursor: pointer;
+      font-weight: 600;
+    }
+    button.secondary {
+      background: var(--card);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+    .status { font-size: 0.9rem; color: var(--muted); }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="header">
+      <img src="/clip_1798094790704.jpg" alt="SYLVIE AI">
+      <div>
+        <h1>SYLVIE AI</h1>
+        <div class="sub">الوضع الأونلاين والأوفلاين • ذاكرة محلية</div>
       </div>
-      <div style="display:flex;gap:8px;margin-bottom:12px;">
-        <button id="sylvie-pick-gmail" type="button" style="flex:1;padding:9px;border-radius:8px;border:1px solid #38527a;background:#1d2b42;color:#eef2f7;cursor:pointer;">عبر الجيميل</button>
-        <button id="sylvie-pick-phone" type="button" style="flex:1;padding:9px;border-radius:8px;border:1px solid #283246;background:#1c2433;color:#eef2f7;cursor:pointer;">عبر رقم الهاتف</button>
-      </div>
-      <div id="sylvie-alt-form"></div>
     </div>
-  `;
-  document.body.appendChild(modal);
 
-  const closeModal = () => modal.remove();
-  document.getElementById("sylvie-alt-close").addEventListener("click", closeModal);
-  modal.addEventListener("click", (e) => {
-    if (e.target === modal) closeModal();
-  });
+    <div id="authSection" class="auth-box">
+      <div class="status">اختر طريقة الدخول:</div>
+      <div class="row">
+        <button id="guestBtn" type="button">دخول كضيف</button>
+        <button id="googleBtn" type="button" class="secondary">تسجيل Google</button>
+      </div>
+      <div class="row">
+        <input id="phoneInput" type="tel" placeholder="رقم الهاتف (مثال: +970...)">
+        <button id="phoneBtn" type="button" class="secondary">دخول بالهاتف</button>
+      </div>
+    </div>
 
-  const formBox = document.getElementById("sylvie-alt-form");
+    <div id="userSection" class="panel hidden">
+      <div id="userInfo" class="status"></div>
+      <div class="row">
+        <button id="logoutBtn" type="button" class="secondary">تسجيل الخروج</button>
+      </div>
+    </div>
 
-  const renderGmailForm = () => {
-    formBox.innerHTML = `
-      <input id="sylvie-gmail-input" type="email" placeholder="example@gmail.com" style="width:100%;box-sizing:border-box;padding:10px;border-radius:8px;border:1px solid #283246;background:#0e131b;color:#eef2f7;margin-bottom:10px;" />
-      <button id="sylvie-gmail-submit" type="button" style="width:100%;padding:10px;border-radius:8px;border:none;background:#2b6cb0;color:#fff;cursor:pointer;">متابعة عبر الجيميل</button>
-    `;
-    document.getElementById("sylvie-gmail-submit").addEventListener("click", () => {
-      const email = document.getElementById("sylvie-gmail-input").value.trim();
-      if (!email || !email.includes("@")) return;
-      localStorage.setItem("sylvie_auth", JSON.stringify({ mode: "google", name: email.split("@")[0], email }));
-      updateAuthUI();
-      closeModal();
+    <div class="panel">
+      <div class="status" id="metaStatus">جاهز لتشغيل SYLVIE AI على الشاشة الرئيسية.</div>
+    </div>
+  </div>
+
+  <script>
+    const AUTH_KEY = "sylvie_auth";
+    const authSection = document.getElementById("authSection");
+    const userSection = document.getElementById("userSection");
+    const userInfo = document.getElementById("userInfo");
+
+    function renderAuth() {
+      const raw = localStorage.getItem(AUTH_KEY);
+      if (!raw) {
+        authSection.classList.remove("hidden");
+        userSection.classList.add("hidden");
+        return;
+      }
+      try {
+        const data = JSON.parse(raw);
+        authSection.classList.add("hidden");
+        userSection.classList.remove("hidden");
+        userInfo.textContent = `مسجل الدخول (${data.mode}): ${data.name || data.phone || data.email || "مستخدم"}`;
+      } catch {
+        localStorage.removeItem(AUTH_KEY);
+        renderAuth();
+      }
+    }
+
+    document.getElementById("guestBtn").addEventListener("click", () => {
+      localStorage.setItem(AUTH_KEY, JSON.stringify({ mode: "guest", name: "ضيف" }));
+      renderAuth();
     });
-  };
 
-  const renderPhoneForm = () => {
-    formBox.innerHTML = `
-      <input id="sylvie-phone-input" type="tel" placeholder="+970 59xxxxxxx" style="width:100%;box-sizing:border-box;padding:10px;border-radius:8px;border:1px solid #283246;background:#0e131b;color:#eef2f7;margin-bottom:10px;" />
-      <button id="sylvie-phone-submit" type="button" style="width:100%;padding:10px;border-radius:8px;border:none;background:#2f855a;color:#fff;cursor:pointer;">تأكيد رقم الهاتف</button>
-    `;
-    document.getElementById("sylvie-phone-submit").addEventListener("click", () => {
-      const phone = document.getElementById("sylvie-phone-input").value.trim();
-      if (phone.length < 7) return;
-      localStorage.setItem("sylvie_auth", JSON.stringify({ mode: "phone", phone }));
-      updateAuthUI();
-      closeModal();
+    document.getElementById("googleBtn").addEventListener("click", () => {
+      const user = { mode: "google", name: "حساب Google", email: "user@example.com" };
+      localStorage.setItem(AUTH_KEY, JSON.stringify(user));
+      renderAuth();
     });
-  };
 
-  document.getElementById("sylvie-pick-gmail").addEventListener("click", renderGmailForm);
-  document.getElementById("sylvie-pick-phone").addEventListener("click", renderPhoneForm);
-  renderGmailForm();
-}
-
-function mountGoogleAuthBox() {
-  document.getElementById("sylvie-auth-box")?.remove();
-  const box = document.createElement("div");
-  box.id = "sylvie-auth-box";
-  box.style.cssText = "margin:12px;padding:12px;border:1px solid #283246;border-radius:12px;background:#141923;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;color:#eef2f7;";
-  box.innerHTML = `
-    <div id="g_id_signin"></div>
-    <button id="sylvie-alt-btn" type="button" style="padding:8px 14px;border-radius:8px;border:1px solid #38527a;background:#182436;color:#d6e8ff;cursor:pointer;">تسجيل الدخول بطريقة اخرى</button>
-    <button id="sylvie-guest-btn" type="button" style="padding:8px 14px;border-radius:8px;border:1px solid #283246;background:#1c2433;color:#eef2f7;cursor:pointer;">متابعة كضيف (Guest)</button>
-    <button id="sylvie-logout-btn" type="button" style="display:none;padding:8px 14px;border-radius:8px;border:1px solid #5c2b35;background:#2a1419;color:#ffd6de;cursor:pointer;">تسجيل الخروج</button>
-    <span id="sylvie-auth-status" style="font-size:13px;color:#9aa7bd;"></span>
-  `;
-  document.body.prepend(box);
-
-  document.getElementById("sylvie-alt-btn").addEventListener("click", openAltAuthModal);
-
-  document.getElementById("sylvie-guest-btn").addEventListener("click", () => {
-    localStorage.setItem("sylvie_auth", JSON.stringify({ mode: "guest", name: "Guest" }));
-    updateAuthUI();
-  });
-
-  document.getElementById("sylvie-logout-btn").addEventListener("click", logoutAuth);
-  updateAuthUI();
-}
-
-function initGoogleOAuth() {
-  mountGoogleAuthBox();
-  if (window.google?.accounts?.id) {
-    google.accounts.id.initialize({
-      client_id: GOOGLE_CLIENT_ID,
-      callback: handleGoogleCredential
+    document.getElementById("phoneBtn").addEventListener("click", () => {
+      const phone = document.getElementById("phoneInput").value.trim();
+      if (!phone) return;
+      localStorage.setItem(AUTH_KEY, JSON.stringify({ mode: "phone", phone }));
+      renderAuth();
     });
-    google.accounts.id.renderButton(document.getElementById("g_id_signin"), {
-      theme: "outline",
-      size: "large",
-      text: "signin_with"
-    });
-  } else {
-    setTimeout(initGoogleOAuth, 400);
-  }
-}
 
-window.addEventListener("load", initGoogleOAuth);
-</script>
+    document.getElementById("logoutBtn").addEventListener("click", () => {
+      localStorage.removeItem(AUTH_KEY);
+      renderAuth();
+    });
+
+    renderAuth();
+  </script>
+</body>
+</html>
