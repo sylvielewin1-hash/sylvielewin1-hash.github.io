@@ -48,6 +48,7 @@
       display: flex;
       flex-direction: column;
       border-inline: 1px solid var(--border);
+      position: relative;
     }
     .header {
       display: flex;
@@ -62,6 +63,7 @@
       display: flex;
       align-items: center;
       gap: 10px;
+      min-width: 0;
     }
     .brand img {
       width: 42px;
@@ -69,13 +71,22 @@
       border-radius: 10px;
       object-fit: cover;
       border: 1px solid var(--border);
+      flex-shrink: 0;
     }
-    h1 { margin: 0; font-size: 1.1rem; }
-    .sub { color: var(--muted); font-size: 0.78rem; margin-top: 2px; }
+    h1 { margin: 0; font-size: 1.08rem; }
+    .sub {
+      color: var(--muted);
+      font-size: 0.76rem;
+      margin-top: 2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
     .header-actions {
       display: flex;
       gap: 6px;
       align-items: center;
+      flex-shrink: 0;
     }
     .hidden { display: none !important; }
 
@@ -109,12 +120,21 @@
       background: var(--card);
       color: var(--text);
     }
+    input::placeholder {
+      direction: rtl;
+      unicode-bidi: plaintext;
+      color: var(--muted);
+    }
     button {
       background: var(--accent);
       color: #fff;
       border: none;
       cursor: pointer;
       font-weight: 600;
+    }
+    button:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
     }
     button.secondary {
       background: var(--card-2);
@@ -169,7 +189,7 @@
       max-width: 85%;
       padding: 10px 12px;
       border-radius: 14px;
-      line-height: 1.5;
+      line-height: 1.55;
       font-size: 0.95rem;
       white-space: pre-wrap;
       word-wrap: break-word;
@@ -208,6 +228,31 @@
       min-width: 0;
     }
     .status { font-size: 0.9rem; color: var(--muted); }
+
+    /* Secret Key Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.72);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+    }
+    .modal {
+      width: 100%;
+      max-width: 440px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .modal h2 { margin: 0; font-size: 1.05rem; }
+    .hint { font-size: 0.82rem; color: var(--muted); line-height: 1.5; }
   </style>
 </head>
 <body>
@@ -221,6 +266,7 @@
         </div>
       </div>
       <div class="header-actions hidden" id="chatHeaderActions">
+        <button id="keyBtn" type="button" class="secondary small">المفتاح</button>
         <button id="clearChatBtn" type="button" class="secondary small">مسح</button>
         <button id="logoutBtn" type="button" class="danger small">خروج</button>
       </div>
@@ -257,9 +303,27 @@
       <div class="chat-box" id="chatBox"></div>
 
       <form class="composer" id="chatForm">
-        <input id="msgInput" type="text" placeholder="اكتب رسالتك لـ SYLVIE AI..." autocomplete="off">
-        <button type="submit">إرسال</button>
+        <input id="msgInput" type="text" placeholder="اكتب رسالتك هنا..." autocomplete="off">
+        <button id="sendBtn" type="submit">إرسال</button>
       </form>
+    </div>
+  </div>
+
+  <!-- الخانة السرية لمفتاح API -->
+  <div id="keyModal" class="modal-backdrop hidden">
+    <div class="modal">
+      <h2>الخانة السرية لمفتاح Gemini API</h2>
+      <div class="hint">
+        يُحفظ المفتاح على هاتفك فقط داخل الذاكرة المحلية ولا يُرفع إلى GitHub.
+        إذا تركته فارغاً في الوضع الأونلاين سيخبرك التطبيق بإضافته.
+      </div>
+      <input id="apiKeyInput" type="password" placeholder="الصق مفتاح Gemini API هنا (AIza...)" autocomplete="off">
+      <div class="row">
+        <button id="saveKeyBtn" type="button" style="flex:1;">حفظ المفتاح</button>
+        <button id="deleteKeyBtn" type="button" class="danger">حذف</button>
+        <button id="closeKeyBtn" type="button" class="secondary">إغلاق</button>
+      </div>
+      <div class="hint" id="keyStatus"></div>
     </div>
   </div>
 
@@ -268,7 +332,9 @@
     const CHAT_KEY = "sylvie_chat_memory";
     const MODE_KEY = "sylvie_mode";
     const QUOTA_KEY = "sylvie_offline_quota";
+    const API_KEY_STORAGE = "sylvie_gemini_api_key";
     const OFFLINE_LIMIT = 1000;
+    const GEMINI_MODEL = "gemini-2.5-flash";
 
     const authScreen = document.getElementById("authScreen");
     const chatScreen = document.getElementById("chatScreen");
@@ -277,10 +343,24 @@
     const chatBox = document.getElementById("chatBox");
     const chatForm = document.getElementById("chatForm");
     const msgInput = document.getElementById("msgInput");
+    const sendBtn = document.getElementById("sendBtn");
     const modeDot = document.getElementById("modeDot");
     const modeText = document.getElementById("modeText");
     const quotaText = document.getElementById("quotaText");
     const toggleModeBtn = document.getElementById("toggleModeBtn");
+
+    const keyModal = document.getElementById("keyModal");
+    const apiKeyInput = document.getElementById("apiKeyInput");
+    const keyStatus = document.getElementById("keyStatus");
+    const keyBtn = document.getElementById("keyBtn");
+
+    function getApiKey() {
+      return (localStorage.getItem(API_KEY_STORAGE) || "").trim();
+    }
+
+    function updateKeyButtonLabel() {
+      keyBtn.textContent = getApiKey() ? "المفتاح ✓" : "المفتاح";
+    }
 
     function getCurrentMonth() {
       const d = new Date();
@@ -319,10 +399,11 @@
         toggleModeBtn.textContent = "تحويل لأونلاين";
       } else {
         modeDot.classList.remove("offline");
-        modeText.textContent = "أونلاين • غير محدود";
+        modeText.textContent = getApiKey() ? "أونلاين • Gemini متصل" : "أونلاين • يحتاج مفتاح";
         quotaText.textContent = "∞";
         toggleModeBtn.textContent = "تحويل لأوفلاين";
       }
+      updateKeyButtonLabel();
     }
 
     function loadMessages() {
@@ -348,6 +429,7 @@
       div.appendChild(meta);
       chatBox.appendChild(div);
       chatBox.scrollTop = chatBox.scrollHeight;
+      return div;
     }
 
     function renderMessages() {
@@ -356,7 +438,7 @@
       if (list.length === 0) {
         appendMessageDOM({
           role: "bot",
-          text: "أهلاً بك في SYLVIE AI. محادثتك محفوظة في الذاكرة المحلية على جهازك.\nجرّب إرسال أول رسالة الآن.",
+          text: "أهلاً بك في SYLVIE AI.\nاضغط زر (المفتاح) في الأعلى لإضافة مفتاح Gemini API في الخانة السرية لتفعيل الردود الذكية في الوضع الأونلاين.",
           time: "الآن"
         });
         return;
@@ -368,20 +450,45 @@
       return new Date().toLocaleTimeString("ar", { hour: "2-digit", minute: "2-digit" });
     }
 
-    function generateReply(userText, mode) {
+    function buildOfflineReply(userText) {
       const clean = userText.trim();
       if (/^(مرحبا|هلا|اهلا|أهلا|السلام)/i.test(clean)) {
-        return mode === "offline"
-          ? "أهلاً بك! أنا SYLVIE AI في الوضع الأوفلاين، وكل رسائلنا محفوظة على هاتفك."
-          : "أهلاً بك! أنا SYLVIE AI في الوضع الأونلاين (رسائل غير محدودة). كيف أساعدك؟";
+        return "أهلاً بك! أنا SYLVIE AI في الوضع الأوفلاين، وكل رسائلنا محفوظة على هاتفك.";
       }
-      if (clean.includes("اسمك") || clean.includes("من انت") || clean.includes("من أنت")) {
-        return "أنا SYLVIE AI، مساعدك الشخصي بذاكرة محلية ووضعين: أونلاين غير محدود، وأوفلاين بحد 1,000 رسالة شهرياً.";
+      return `وضع أوفلاين (محلي): وصلتني رسالتك "${clean}". للردود الذكية الكاملة حوّل إلى أونلاين وتأكد من حفظ المفتاح.`;
+    }
+
+    async function askGeminiOnline(history, apiKey) {
+      const contents = history.slice(-12).map((m) => ({
+        role: m.role === "user" ? "user" : "model",
+        parts: [{ text: m.text }]
+      }));
+
+      const res = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${encodeURIComponent(apiKey)}`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            systemInstruction: {
+              parts: [{ text: "أنت SYLVIE AI، مساعد ذكي ودود ومباشر. أجب باللغة العربية بأسلوب واضح وطبيعي." }]
+            },
+            contents
+          })
+        }
+      );
+
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data?.error?.message || `HTTP ${res.status}`);
       }
-      if (mode === "offline") {
-        return `وصلتني رسالتك في الوضع الأوفلاين: "${clean}"\nتم حفظها في ذاكرتك المحلية.`;
-      }
-      return `وصلتني رسالتك في الوضع الأونلاين: "${clean}"\n(جاهز لربط هذا الرد بواجهة الذكاء الاصطناعي الخارجية في الخطوة القادمة).`;
+      const reply = data?.candidates?.[0]?.content?.parts
+        ?.map((p) => p.text || "")
+        .join("")
+        .trim();
+
+      if (!reply) throw new Error("لم يرجع النموذج نصاً.");
+      return reply;
     }
 
     function renderAuth() {
@@ -408,6 +515,37 @@
       }
     }
 
+    // أحداث الخانة السرية
+    keyBtn.addEventListener("click", () => {
+      apiKeyInput.value = getApiKey();
+      keyStatus.textContent = getApiKey() ? "مفتاح محفوظ محلياً على هذا الجهاز." : "لا يوجد مفتاح محفوظ حالياً.";
+      keyModal.classList.remove("hidden");
+    });
+
+    document.getElementById("closeKeyBtn").addEventListener("click", () => {
+      keyModal.classList.add("hidden");
+    });
+
+    document.getElementById("saveKeyBtn").addEventListener("click", () => {
+      const val = apiKeyInput.value.trim();
+      if (!val) {
+        keyStatus.textContent = "الصق مفتاحاً صحيحاً أولاً.";
+        return;
+      }
+      localStorage.setItem(API_KEY_STORAGE, val);
+      keyStatus.textContent = "تم حفظ المفتاح بنجاح في هاتفك.";
+      renderMode();
+      setTimeout(() => keyModal.classList.add("hidden"), 500);
+    });
+
+    document.getElementById("deleteKeyBtn").addEventListener("click", () => {
+      localStorage.removeItem(API_KEY_STORAGE);
+      apiKeyInput.value = "";
+      keyStatus.textContent = "تم حذف المفتاح من الجهاز.";
+      renderMode();
+    });
+
+    // أحداث الدخول والمحادثة
     document.getElementById("guestBtn").addEventListener("click", () => {
       localStorage.setItem(AUTH_KEY, JSON.stringify({ mode: "guest", name: "ضيف" }));
       renderAuth();
@@ -441,7 +579,7 @@
       renderMode();
     });
 
-    chatForm.addEventListener("submit", (e) => {
+    chatForm.addEventListener("submit", async (e) => {
       e.preventDefault();
       const text = msgInput.value.trim();
       if (!text) return;
@@ -461,12 +599,55 @@
       const userMsg = { role: "user", text, time: getTimeNow(), mode };
       list.push(userMsg);
       appendMessageDOM(userMsg);
+      saveMessages(list);
       msgInput.value = "";
 
-      const botMsg = { role: "bot", text: generateReply(text, mode), time: getTimeNow(), mode };
-      list.push(botMsg);
-      saveMessages(list);
-      appendMessageDOM(botMsg);
+      if (mode === "offline") {
+        const botMsg = { role: "bot", text: buildOfflineReply(text), time: getTimeNow(), mode };
+        list.push(botMsg);
+        saveMessages(list);
+        appendMessageDOM(botMsg);
+        return;
+      }
+
+      const apiKey = getApiKey();
+      if (!apiKey) {
+        const botMsg = {
+          role: "bot",
+          text: "لم أجد مفتاح Gemini API في الخانة السرية. اضغط زر (المفتاح) في الأعلى وأضف مفتاحك ثم أعد الإرسال.",
+          time: getTimeNow(),
+          mode
+        };
+        list.push(botMsg);
+        saveMessages(list);
+        appendMessageDOM(botMsg);
+        return;
+      }
+
+      sendBtn.disabled = true;
+      const loadingEl = appendMessageDOM({ role: "bot", text: "جاري التفكير...", time: getTimeNow(), mode });
+
+      try {
+        const replyText = await askGeminiOnline(list, apiKey);
+        loadingEl.remove();
+        const botMsg = { role: "bot", text: replyText, time: getTimeNow(), mode };
+        list.push(botMsg);
+        saveMessages(list);
+        appendMessageDOM(botMsg);
+      } catch (err) {
+        loadingEl.remove();
+        const errMsg = {
+          role: "bot",
+          text: `تعذر الاتصال بـ Gemini API: ${err.message || "تحقق من المفتاح أو الشبكة"}.`,
+          time: getTimeNow(),
+          mode
+        };
+        list.push(errMsg);
+        saveMessages(list);
+        appendMessageDOM(errMsg);
+      } finally {
+        sendBtn.disabled = false;
+      }
     });
 
     renderAuth();
