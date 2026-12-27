@@ -1,3 +1,6 @@
+<script>
+const GOOGLE_CLIENT_ID = "30594827499-l77cjg9989n7c80i0iqqthui8n3t5aop.apps.googleusercontent.com";
+
 function decodeJwt(token) {
   const payload = token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
   return JSON.parse(decodeURIComponent(escape(atob(payload))));
@@ -105,7 +108,7 @@ function openAltAuthModal() {
 }
 
 function mountGoogleAuthBox() {
-  if (document.getElementById("sylvie-auth-box")) return;
+  document.getElementById("sylvie-auth-box")?.remove();
   const box = document.createElement("div");
   box.id = "sylvie-auth-box";
   box.style.cssText = "margin:12px;padding:12px;border:1px solid #283246;border-radius:12px;background:#141923;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;color:#eef2f7;";
@@ -147,3 +150,4 @@ function initGoogleOAuth() {
 }
 
 window.addEventListener("load", initGoogleOAuth);
+</script>
