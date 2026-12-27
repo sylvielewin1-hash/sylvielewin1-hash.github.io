@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>SYLVIE AI</title>
 
   <link rel="manifest" href="/manifest.json">
@@ -18,66 +18,94 @@
     :root {
       --bg: #0c0f14;
       --card: #151a23;
+      --card-2: #1c2330;
       --text: #f3f6fb;
       --muted: #9aa6b8;
       --accent: #4f8cff;
+      --online: #2ecc71;
+      --offline: #f39c12;
+      --danger: #e74c3c;
       --border: #263042;
     }
     * { box-sizing: border-box; }
-    body {
+    html, body {
       margin: 0;
+      padding: 0;
+      height: 100%;
       font-family: system-ui, -apple-system, sans-serif;
       background: var(--bg);
       color: var(--text);
-      min-height: 100vh;
+    }
+    body {
       display: flex;
       justify-content: center;
-      padding: 20px;
     }
     .app {
       width: 100%;
-      max-width: 520px;
+      max-width: 560px;
+      height: 100dvh;
       background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 16px;
-      padding: 20px;
       display: flex;
       flex-direction: column;
-      gap: 14px;
+      border-inline: 1px solid var(--border);
     }
     .header {
       display: flex;
       align-items: center;
-      gap: 12px;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px 14px;
+      background: var(--bg);
+      border-bottom: 1px solid var(--border);
     }
-    .header img {
-      width: 48px;
-      height: 48px;
-      border-radius: 12px;
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .brand img {
+      width: 42px;
+      height: 42px;
+      border-radius: 10px;
       object-fit: cover;
       border: 1px solid var(--border);
     }
-    h1 { margin: 0; font-size: 1.25rem; }
-    .sub { color: var(--muted); font-size: 0.85rem; margin-top: 2px; }
-    .auth-box, .panel {
-      background: var(--bg);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 14px;
+    h1 { margin: 0; font-size: 1.1rem; }
+    .sub { color: var(--muted); font-size: 0.78rem; margin-top: 2px; }
+    .header-actions {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+    }
+    .hidden { display: none !important; }
+
+    /* Auth Screen */
+    .auth-screen {
+      flex: 1;
       display: flex;
       flex-direction: column;
-      gap: 10px;
+      justify-content: center;
+      padding: 20px;
+      gap: 14px;
+    }
+    .auth-box {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
     }
     .row { display: flex; gap: 8px; flex-wrap: wrap; }
-    input, button {
+    input, button, textarea {
       border-radius: 10px;
       border: 1px solid var(--border);
       padding: 10px 12px;
       font-size: 0.95rem;
+      font-family: inherit;
     }
-    input {
-      flex: 1;
-      min-width: 160px;
+    input, textarea {
       background: var(--card);
       color: var(--text);
     }
@@ -89,66 +117,291 @@
       font-weight: 600;
     }
     button.secondary {
-      background: var(--card);
+      background: var(--card-2);
       color: var(--text);
       border: 1px solid var(--border);
     }
+    button.small {
+      padding: 6px 10px;
+      font-size: 0.8rem;
+    }
+    button.danger {
+      background: transparent;
+      color: var(--danger);
+      border: 1px solid var(--danger);
+    }
+
+    /* Status & Mode Bar */
+    .mode-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 14px;
+      background: var(--card-2);
+      border-bottom: 1px solid var(--border);
+      font-size: 0.82rem;
+    }
+    .mode-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-weight: 600;
+    }
+    .dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--online);
+    }
+    .dot.offline { background: var(--offline); }
+
+    /* Chat Area */
+    .chat-box {
+      flex: 1;
+      overflow-y: auto;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .msg {
+      max-width: 85%;
+      padding: 10px 12px;
+      border-radius: 14px;
+      line-height: 1.5;
+      font-size: 0.95rem;
+      white-space: pre-wrap;
+      word-wrap: break-word;
+    }
+    .msg.user {
+      align-self: flex-start;
+      background: var(--accent);
+      color: #fff;
+      border-bottom-right-radius: 4px;
+    }
+    .msg.bot {
+      align-self: flex-end;
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-bottom-left-radius: 4px;
+    }
+    .msg .meta {
+      display: block;
+      font-size: 0.72rem;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+    .msg.user .meta { color: rgba(255,255,255,0.8); }
+
+    /* Composer */
+    .composer {
+      display: flex;
+      gap: 8px;
+      padding: 10px 12px;
+      background: var(--bg);
+      border-top: 1px solid var(--border);
+    }
+    .composer input {
+      flex: 1;
+      min-width: 0;
+    }
     .status { font-size: 0.9rem; color: var(--muted); }
-    .hidden { display: none; }
   </style>
 </head>
 <body>
   <div class="app">
     <div class="header">
-      <img src="/clip_1798094790704.jpg" alt="SYLVIE AI">
-      <div>
-        <h1>SYLVIE AI</h1>
-        <div class="sub">الوضع الأونلاين والأوفلاين • ذاكرة محلية</div>
+      <div class="brand">
+        <img src="/clip_1798094790704.jpg" alt="SYLVIE AI">
+        <div>
+          <h1>SYLVIE AI</h1>
+          <div class="sub" id="userLabel">الوضع الأونلاين والأوفلاين • ذاكرة محلية</div>
+        </div>
+      </div>
+      <div class="header-actions hidden" id="chatHeaderActions">
+        <button id="clearChatBtn" type="button" class="secondary small">مسح</button>
+        <button id="logoutBtn" type="button" class="danger small">خروج</button>
       </div>
     </div>
 
-    <div id="authSection" class="auth-box">
-      <div class="status">اختر طريقة الدخول:</div>
-      <div class="row">
-        <button id="guestBtn" type="button">دخول كضيف</button>
-        <button id="googleBtn" type="button" class="secondary">تسجيل Google</button>
-      </div>
-      <div class="row">
-        <input id="phoneInput" type="tel" placeholder="رقم الهاتف (مثال: +970...)">
-        <button id="phoneBtn" type="button" class="secondary">دخول بالهاتف</button>
-      </div>
-    </div>
-
-    <div id="userSection" class="panel hidden">
-      <div id="userInfo" class="status"></div>
-      <div class="row">
-        <button id="logoutBtn" type="button" class="secondary">تسجيل الخروج</button>
+    <!-- شاشة تسجيل الدخول -->
+    <div id="authScreen" class="auth-screen">
+      <div class="auth-box">
+        <div class="status">اختر طريقة الدخول لفتح المحادثة:</div>
+        <div class="row">
+          <button id="guestBtn" type="button" style="flex:1;">دخول كضيف</button>
+          <button id="googleBtn" type="button" class="secondary" style="flex:1;">تسجيل Google</button>
+        </div>
+        <div class="row">
+          <input id="phoneInput" type="tel" placeholder="رقم الهاتف (مثال: 05xxxxxxxx)" style="flex:1;">
+          <button id="phoneBtn" type="button" class="secondary">دخول بالهاتف</button>
+        </div>
       </div>
     </div>
 
-    <div class="panel">
-      <div class="status" id="metaStatus">جاهز لتشغيل SYLVIE AI على الشاشة الرئيسية.</div>
+    <!-- شاشة الدردشة -->
+    <div id="chatScreen" class="hidden" style="display:flex; flex-direction:column; flex:1; min-height:0;">
+      <div class="mode-bar">
+        <div class="mode-pill">
+          <span class="dot" id="modeDot"></span>
+          <span id="modeText">أونلاين • غير محدود</span>
+        </div>
+        <div style="display:flex; align-items:center; gap:8px;">
+          <span id="quotaText" style="color:var(--muted);">∞</span>
+          <button id="toggleModeBtn" type="button" class="secondary small">تحويل لأوفلاين</button>
+        </div>
+      </div>
+
+      <div class="chat-box" id="chatBox"></div>
+
+      <form class="composer" id="chatForm">
+        <input id="msgInput" type="text" placeholder="اكتب رسالتك لـ SYLVIE AI..." autocomplete="off">
+        <button type="submit">إرسال</button>
+      </form>
     </div>
   </div>
 
   <script>
     const AUTH_KEY = "sylvie_auth";
-    const authSection = document.getElementById("authSection");
-    const userSection = document.getElementById("userSection");
-    const userInfo = document.getElementById("userInfo");
+    const CHAT_KEY = "sylvie_chat_memory";
+    const MODE_KEY = "sylvie_mode";
+    const QUOTA_KEY = "sylvie_offline_quota";
+    const OFFLINE_LIMIT = 1000;
+
+    const authScreen = document.getElementById("authScreen");
+    const chatScreen = document.getElementById("chatScreen");
+    const chatHeaderActions = document.getElementById("chatHeaderActions");
+    const userLabel = document.getElementById("userLabel");
+    const chatBox = document.getElementById("chatBox");
+    const chatForm = document.getElementById("chatForm");
+    const msgInput = document.getElementById("msgInput");
+    const modeDot = document.getElementById("modeDot");
+    const modeText = document.getElementById("modeText");
+    const quotaText = document.getElementById("quotaText");
+    const toggleModeBtn = document.getElementById("toggleModeBtn");
+
+    function getCurrentMonth() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+    }
+
+    function getOfflineQuota() {
+      const month = getCurrentMonth();
+      try {
+        const saved = JSON.parse(localStorage.getItem(QUOTA_KEY) || "null");
+        if (saved && saved.month === month) return saved;
+      } catch {}
+      const fresh = { month, used: 0 };
+      localStorage.setItem(QUOTA_KEY, JSON.stringify(fresh));
+      return fresh;
+    }
+
+    function incrementOfflineQuota() {
+      const q = getOfflineQuota();
+      q.used += 1;
+      localStorage.setItem(QUOTA_KEY, JSON.stringify(q));
+      return q;
+    }
+
+    function getMode() {
+      return localStorage.getItem(MODE_KEY) || "online";
+    }
+
+    function renderMode() {
+      const mode = getMode();
+      const q = getOfflineQuota();
+      if (mode === "offline") {
+        modeDot.classList.add("offline");
+        modeText.textContent = "أوفلاين • محلي";
+        quotaText.textContent = `${q.used} / ${OFFLINE_LIMIT}`;
+        toggleModeBtn.textContent = "تحويل لأونلاين";
+      } else {
+        modeDot.classList.remove("offline");
+        modeText.textContent = "أونلاين • غير محدود";
+        quotaText.textContent = "∞";
+        toggleModeBtn.textContent = "تحويل لأوفلاين";
+      }
+    }
+
+    function loadMessages() {
+      try {
+        const list = JSON.parse(localStorage.getItem(CHAT_KEY) || "[]");
+        return Array.isArray(list) ? list : [];
+      } catch {
+        return [];
+      }
+    }
+
+    function saveMessages(list) {
+      localStorage.setItem(CHAT_KEY, JSON.stringify(list));
+    }
+
+    function appendMessageDOM(msg) {
+      const div = document.createElement("div");
+      div.className = `msg ${msg.role === "user" ? "user" : "bot"}`;
+      div.textContent = msg.text;
+      const meta = document.createElement("span");
+      meta.className = "meta";
+      meta.textContent = msg.time + (msg.mode ? ` • ${msg.mode === "offline" ? "أوفلاين" : "أونلاين"}` : "");
+      div.appendChild(meta);
+      chatBox.appendChild(div);
+      chatBox.scrollTop = chatBox.scrollHeight;
+    }
+
+    function renderMessages() {
+      chatBox.innerHTML = "";
+      const list = loadMessages();
+      if (list.length === 0) {
+        appendMessageDOM({
+          role: "bot",
+          text: "أهلاً بك في SYLVIE AI. محادثتك محفوظة في الذاكرة المحلية على جهازك.\nجرّب إرسال أول رسالة الآن.",
+          time: "الآن"
+        });
+        return;
+      }
+      list.forEach(appendMessageDOM);
+    }
+
+    function getTimeNow() {
+      return new Date().toLocaleTimeString("ar", { hour: "2-digit", minute: "2-digit" });
+    }
+
+    function generateReply(userText, mode) {
+      const clean = userText.trim();
+      if (/^(مرحبا|هلا|اهلا|أهلا|السلام)/i.test(clean)) {
+        return mode === "offline"
+          ? "أهلاً بك! أنا SYLVIE AI في الوضع الأوفلاين، وكل رسائلنا محفوظة على هاتفك."
+          : "أهلاً بك! أنا SYLVIE AI في الوضع الأونلاين (رسائل غير محدودة). كيف أساعدك؟";
+      }
+      if (clean.includes("اسمك") || clean.includes("من انت") || clean.includes("من أنت")) {
+        return "أنا SYLVIE AI، مساعدك الشخصي بذاكرة محلية ووضعين: أونلاين غير محدود، وأوفلاين بحد 1,000 رسالة شهرياً.";
+      }
+      if (mode === "offline") {
+        return `وصلتني رسالتك في الوضع الأوفلاين: "${clean}"\nتم حفظها في ذاكرتك المحلية.`;
+      }
+      return `وصلتني رسالتك في الوضع الأونلاين: "${clean}"\n(جاهز لربط هذا الرد بواجهة الذكاء الاصطناعي الخارجية في الخطوة القادمة).`;
+    }
 
     function renderAuth() {
       const raw = localStorage.getItem(AUTH_KEY);
       if (!raw) {
-        authSection.classList.remove("hidden");
-        userSection.classList.add("hidden");
+        authScreen.classList.remove("hidden");
+        chatScreen.classList.add("hidden");
+        chatHeaderActions.classList.add("hidden");
+        userLabel.textContent = "الوضع الأونلاين والأوفلاين • ذاكرة محلية";
         return;
       }
       try {
         const data = JSON.parse(raw);
-        authSection.classList.add("hidden");
-        userSection.classList.remove("hidden");
-        userInfo.textContent = `مسجل الدخول (${data.mode}): ${data.name || data.phone || data.email || "مستخدم"}`;
+        authScreen.classList.add("hidden");
+        chatScreen.classList.remove("hidden");
+        chatHeaderActions.classList.remove("hidden");
+        const label = data.name || data.phone || data.email || "مستخدم";
+        userLabel.textContent = `الحساب: ${label}`;
+        renderMode();
+        renderMessages();
       } catch {
         localStorage.removeItem(AUTH_KEY);
         renderAuth();
@@ -161,8 +414,7 @@
     });
 
     document.getElementById("googleBtn").addEventListener("click", () => {
-      const user = { mode: "google", name: "حساب Google", email: "user@example.com" };
-      localStorage.setItem(AUTH_KEY, JSON.stringify(user));
+      localStorage.setItem(AUTH_KEY, JSON.stringify({ mode: "google", name: "حساب Google", email: "user@example.com" }));
       renderAuth();
     });
 
@@ -176,6 +428,45 @@
     document.getElementById("logoutBtn").addEventListener("click", () => {
       localStorage.removeItem(AUTH_KEY);
       renderAuth();
+    });
+
+    document.getElementById("clearChatBtn").addEventListener("click", () => {
+      localStorage.removeItem(CHAT_KEY);
+      renderMessages();
+    });
+
+    toggleModeBtn.addEventListener("click", () => {
+      const next = getMode() === "online" ? "offline" : "online";
+      localStorage.setItem(MODE_KEY, next);
+      renderMode();
+    });
+
+    chatForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const text = msgInput.value.trim();
+      if (!text) return;
+
+      const mode = getMode();
+      if (mode === "offline") {
+        const q = getOfflineQuota();
+        if (q.used >= OFFLINE_LIMIT) {
+          alert("وصلت للحد الشهري في الوضع الأوفلاين (1,000 رسالة). حوّل إلى الأونلاين للمتابعة بدون حد.");
+          return;
+        }
+        incrementOfflineQuota();
+        renderMode();
+      }
+
+      const list = loadMessages();
+      const userMsg = { role: "user", text, time: getTimeNow(), mode };
+      list.push(userMsg);
+      appendMessageDOM(userMsg);
+      msgInput.value = "";
+
+      const botMsg = { role: "bot", text: generateReply(text, mode), time: getTimeNow(), mode };
+      list.push(botMsg);
+      saveMessages(list);
+      appendMessageDOM(botMsg);
     });
 
     renderAuth();
