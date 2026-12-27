@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>SYLVIE AI - دستور الذكاء الاصطناعي المستقل</title>
+<script src="https://accounts.google.com/gsi/client" async defer></script>
   <style>
     :root {
       --bg: #0c0f14;
@@ -320,6 +321,68 @@
 
     renderMeta();
     renderMessages();
+const GOOGLE_CLIENT_ID = "30594827499-l77cjg9989n7c80i0iqqthui8n3t5aop.apps.googleusercontent.com";
+function decodeJwt(token) {
+  const payload = token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
+  return JSON.parse(decodeURIComponent(escape(atob(payload))));
+}
+
+function handleGoogleCredential(response) {
+  const user = decodeJwt(response.credential);
+  localStorage.setItem("sylvie_auth", JSON.stringify({
+    mode: "google",
+    name: user.name,
+    email: user.email
+  }));
+  updateAuthUI();
+}
+
+function updateAuthUI() {
+  const auth = JSON.parse(localStorage.getItem("sylvie_auth") || "null");
+  const statusEl = document.getElementById("sylvie-auth-status");
+  if (!statusEl) return;
+  statusEl.textContent = auth
+    ? (auth.mode === "google" ? `مسجل بحساب: ${auth.name}` : "وضع الضيف (Guest)")
+    : "غير مسجل بعد";
+}
+
+function mountGoogleAuthBox() {
+  if (document.getElementById("sylvie-auth-box")) return;
+  const box = document.createElement("div");
+  box.id = "sylvie-auth-box";
+  box.style.cssText = "margin:12px;padding:12px;border:1px solid #283246;border-radius:12px;background:#141923;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;color:#eef2f7;";
+  box.innerHTML = `
+    <div id="g_id_signin"></div>
+    <button id="sylvie-guest-btn" type="button" style="padding:8px 14px;border-radius:8px;border:1px solid #283246;background:#1c2433;color:#eef2f7;cursor:pointer;">متابعة كضيف (Guest)</button>
+    <span id="sylvie-auth-status" style="font-size:13px;color:#9aa7bd;"></span>
+  `;
+  document.body.prepend(box);
+
+  document.getElementById("sylvie-guest-btn").addEventListener("click", () => {
+    localStorage.setItem("sylvie_auth", JSON.stringify({ mode: "guest", name: "Guest" }));
+    updateAuthUI();
+  });
+  updateAuthUI();
+}
+
+function initGoogleOAuth() {
+  mountGoogleAuthBox();
+  if (window.google?.accounts?.id) {
+    google.accounts.id.initialize({
+      client_id: GOOGLE_CLIENT_ID,
+      callback: handleGoogleCredential
+    });
+    google.accounts.id.renderButton(document.getElementById("g_id_signin"), {
+      theme: "outline",
+      size: "large",
+      text: "signin_with"
+    });
+  } else {
+    setTimeout(initGoogleOAuth, 400);
+  }
+}
+
+window.addEventListener("load", initGoogleOAuth);
   </script>
 </body>
 </html>
